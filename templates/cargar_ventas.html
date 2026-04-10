@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Cargar ventas{% endblock %}
+{% block page_title %}Cargar ventas mensuales{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+  <div class="card">
+    <div class="card-title">Subir archivo de ventas</div>
+    <form method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Archivo Excel (.xlsx) exportado de tu sistema de facturación</label>
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" name="archivo" accept=".xlsx,.xls" onchange="mostrarNombre(this)">
+          <div style="font-size:36px;margin-bottom:.5rem">📂</div>
+          <p style="font-weight:600;color:#1D3557" id="fileName">Hacer clic para seleccionar</p>
+          <p style="font-size:12px;color:#888;margin-top:4px">Formatos admitidos: .xlsx · .xls</p>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%">📥 Cargar ventas</button>
+    </form>
+    <p style="font-size:12px;color:#888;margin-top:.75rem">
+      Si ya cargaste datos del mismo período, serán reemplazados automáticamente para evitar duplicados.
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Formato esperado del archivo</div>
+    <p style="font-size:13px;color:#666;margin-bottom:.75rem">El sistema reconoce el formato estándar de tu sistema de facturación. Las columnas necesarias son:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Columna</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>REN_FECHA</code></td><td>Fecha de la venta</td></tr>
+          <tr><td><code>REN_TIPO_DOC</code></td><td>Tipo (F=Factura, C=Nota de crédito)</td></tr>
+          <tr><td><code>REN_CODIGO</code></td><td>Código interno del producto</td></tr>
+          <tr><td><code>PRO_NOMBRE</code></td><td>Nombre del producto</td></tr>
+          <tr><td><code>REN_CANTIDAD</code></td><td>Unidades vendidas</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="alert alert-warning" style="margin-top:.75rem">
+      Las notas de crédito (cantidades negativas) se excluyen automáticamente del cálculo.
+    </div>
+  </div>
+</div>
+
+<script>
+function mostrarNombre(input){
+  if(input.files[0]) document.getElementById('fileName').textContent = input.files[0].name;
+}
+</script>
+{% endblock %}

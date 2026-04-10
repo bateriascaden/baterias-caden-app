@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Cargar stock{% endblock %}
+{% block page_title %}Actualizar stock actual{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+  <div class="card">
+    <div class="card-title">Subir archivo de stock</div>
+    <form method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Fecha del relevamiento de stock</label>
+        <input type="date" class="form-control" name="fecha_stock" value="{{ today }}">
+      </div>
+      <div class="form-group">
+        <label>Archivo Excel o CSV con el stock actual</label>
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" name="archivo" accept=".xlsx,.xls,.csv" onchange="mostrarNombre(this)">
+          <div style="font-size:36px;margin-bottom:.5rem">📦</div>
+          <p style="font-weight:600;color:#1D3557" id="fileName">Hacer clic para seleccionar</p>
+          <p style="font-size:12px;color:#888;margin-top:4px">Formatos: .xlsx · .csv</p>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%">📦 Cargar stock</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Formato del archivo de stock</div>
+    <p style="font-size:13px;color:#666;margin-bottom:.75rem">El archivo debe tener estas columnas (los nombres son flexibles):</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Columna</th><th>Alternativas aceptadas</th><th>Ejemplo</th></tr></thead>
+        <tbody>
+          <tr><td><code>codigo</code></td><td>CODIGO, REN_CODIGO</td><td>100966</td></tr>
+          <tr><td><code>nombre</code></td><td>NOMBRE, PRO_NOMBRE</td><td>Linea Original 12-65</td></tr>
+          <tr><td><code>stock</code></td><td>cantidad, STOCK</td><td>45</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:1rem">
+      <a href="{{ url_for('descargar_template_stock') }}" class="btn btn-outline btn-sm">⬇️ Descargar plantilla Excel</a>
+    </div>
+    <div class="alert alert-warning" style="margin-top:.75rem">
+      Cada vez que cargás stock, el sistema guarda un snapshot con la fecha. Podés cargar el stock en cualquier momento del mes.
+    </div>
+  </div>
+</div>
+
+<script>
+function mostrarNombre(input){
+  if(input.files[0]) document.getElementById('fileName').textContent = input.files[0].name;
+}
+</script>
+{% endblock %}

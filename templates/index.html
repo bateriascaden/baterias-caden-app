@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Inicio{% endblock %}
+{% block page_title %}Panel de control{% endblock %}
+
+{% block content %}
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">Registros de ventas</div>
+    <div class="metric-value">{{ "{:,}".format(total_registros) }}</div>
+    <div class="metric-sub">en la base histórica</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">SKUs activos</div>
+    <div class="metric-value">{{ total_skus }}</div>
+    <div class="metric-sub">con historial de ventas</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Alertas de stock</div>
+    <div class="metric-value" style="color:{% if alertas %}#E24B4A{% else %}#1D9E75{% endif %}">{{ alertas|length }}</div>
+    <div class="metric-sub">productos bajo mínimo</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Stock al</div>
+    <div class="metric-value" style="font-size:18px">{{ ultimo_stock[:10] if ultimo_stock else '—' }}</div>
+    <div class="metric-sub">último snapshot</div>
+  </div>
+</div>
+
+{% if alertas %}
+<div class="card" style="border-left:4px solid #E24B4A">
+  <div class="card-title" style="color:#A32D2D">⚠️ Alertas de stock crítico</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Producto</th><th>Stock actual</th><th>Stock mínimo (7 días)</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for a in alertas %}
+        <tr>
+          <td>{{ a.nombre }}</td>
+          <td class="stock-low">{{ a.stock }}</td>
+          <td>{{ a.minimo }}</td>
+          <td><span class="badge badge-danger">{% if a.stock == 0 %}SIN STOCK{% else %}Bajo mínimo{% endif %}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+  <div class="card">
+    <div class="card-title">Acciones rápidas</div>
+    <div style="display:flex;flex-direction:column;gap:.6rem">
+      <a href="{{ url_for('cargar_ventas') }}" class="btn btn-outline" style="justify-content:flex-start">📥 Cargar ventas del mes</a>
+      <a href="{{ url_for('cargar_stock') }}" class="btn btn-outline" style="justify-content:flex-start">📦 Actualizar stock actual</a>
+      <a href="{{ url_for('generar_pedido') }}" class="btn btn-primary" style="justify-content:flex-start">🧮 Generar pedido</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Últimos pedidos generados</div>
+    {% if ultimos_pedidos %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Período</th><th>Fecha</th><th>Ver</th></tr></thead>
+        <tbody>
+          {% set MESES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'] %}
+          {% for p in ultimos_pedidos %}
+          <tr>
+            <td>{{ MESES[p.mes] }} {{ p['año'] }}</td>
+            <td style="color:#888;font-size:12px">{{ p.fecha_generado[:10] }}</td>
+            <td><a href="{{ url_for('exportar_pedido', mes=p['mes'], año=p['año']) }}" class="btn btn-success btn-sm">Excel</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:13px;color:#aaa">Todavía no hay pedidos generados.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:0">
+  <div class="card-title">¿Cómo usar el sistema cada fin de mes?</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;font-size:13px">
+    <div style="text-align:center;padding:.75rem">
+      <div style="font-size:28px;margin-bottom:.5rem">1️⃣</div>
+      <b>Exportá ventas</b>
+      <p style="color:#888;margin-top:4px">Desde tu sistema de facturación, exportá el mes que cierra en Excel</p>
+    </div>
+    <div style="text-align:center;padding:.75rem">
+      <div style="font-size:28px;margin-bottom:.5rem">2️⃣</div>
+      <b>Cargá las ventas</b>
+      <p style="color:#888;margin-top:4px">Subí el archivo acá — el sistema actualiza el historial automáticamente</p>
+    </div>
+    <div style="text-align:center;padding:.75rem">
+      <div style="font-size:28px;margin-bottom:.5rem">3️⃣</div>
+      <b>Actualizá el stock</b>
+      <p style="color:#888;margin-top:4px">Cargá el stock actual de cada producto</p>
+    </div>
+    <div style="text-align:center;padding:.75rem">
+      <div style="font-size:28px;margin-bottom:.5rem">4️⃣</div>
+      <b>Generá el pedido</b>
+      <p style="color:#888;margin-top:4px">El sistema calcula y exporta el pedido óptimo en Excel</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

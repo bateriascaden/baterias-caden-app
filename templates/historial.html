@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Historial{% endblock %}
+{% block page_title %}Historial de pedidos{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-title">Pedidos generados</div>
+  {% if pedidos %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Período</th><th>Fecha generado</th><th>Acciones</th></tr></thead>
+      <tbody>
+        {% for p in pedidos %}
+        <tr>
+          <td style="font-weight:500">{{ meses[p.mes] }} {{ p['año'] }}</td>
+          <td style="color:#888;font-size:12px">{{ p.fecha_generado[:16].replace('T',' ') }}</td>
+          <td style="display:flex;gap:6px">
+            <a href="{{ url_for('generar_pedido', mes=p.mes, año=p.año) }}" class="btn btn-outline btn-sm">Ver</a>
+            <a href="{{ url_for('exportar_pedido', mes=p.mes, anio=p['año']) }}" class="btn btn-success btn-sm">Excel</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="font-size:13px;color:#aaa;text-align:center;padding:2rem">Todavía no hay pedidos guardados.</p>
+  {% endif %}
+</div>
+{% endblock %}

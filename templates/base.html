@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Baterías Caden{% endblock %} — Sistema de Pedidos</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f6f9;color:#1a1a2e;min-height:100vh}
+a{text-decoration:none;color:inherit}
+
+/* Sidebar */
+.sidebar{position:fixed;top:0;left:0;width:220px;height:100vh;background:#1D3557;display:flex;flex-direction:column;z-index:100}
+.sidebar-brand{padding:1.5rem 1.25rem 1rem;border-bottom:1px solid rgba(255,255,255,.1)}
+.sidebar-brand h1{font-size:17px;font-weight:700;color:#fff;line-height:1.3}
+.sidebar-brand span{font-size:11px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px}
+.sidebar-nav{flex:1;padding:1rem 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 1.25rem;font-size:13.5px;color:rgba(255,255,255,.75);cursor:pointer;transition:all .15s;border-left:3px solid transparent}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:#A8DADC;font-weight:500}
+.nav-icon{width:18px;text-align:center;font-size:15px}
+.sidebar-footer{padding:1rem 1.25rem;border-top:1px solid rgba(255,255,255,.1)}
+.sidebar-footer a{font-size:12px;color:rgba(255,255,255,.5)}
+.sidebar-footer a:hover{color:#fff}
+
+/* Main */
+.main{margin-left:220px;min-height:100vh}
+.topbar{background:#fff;border-bottom:1px solid #e8ecf0;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.topbar h2{font-size:18px;font-weight:600;color:#1D3557}
+.topbar-right{font-size:13px;color:#888}
+.content{padding:1.5rem}
+
+/* Cards */
+.card{background:#fff;border-radius:10px;border:1px solid #e8ecf0;padding:1.25rem 1.5rem;margin-bottom:1rem}
+.card-title{font-size:14px;font-weight:600;color:#1D3557;margin-bottom:1rem}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.metric{background:#fff;border-radius:10px;border:1px solid #e8ecf0;padding:1.25rem}
+.metric-label{font-size:12px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.metric-value{font-size:28px;font-weight:700;color:#1D3557}
+.metric-sub{font-size:12px;color:#aaa;margin-top:4px}
+
+/* Buttons */
+.btn{padding:9px 18px;font-size:13px;border-radius:7px;cursor:pointer;border:none;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn-primary{background:#1D3557;color:#fff}.btn-primary:hover{background:#16294a}
+.btn-success{background:#1D9E75;color:#fff}.btn-success:hover{background:#178a65}
+.btn-danger{background:#E24B4A;color:#fff}.btn-danger:hover{background:#c73f3e}
+.btn-outline{background:transparent;color:#1D3557;border:1px solid #d0d7e0}.btn-outline:hover{background:#f4f6f9}
+.btn-sm{padding:6px 13px;font-size:12px}
+
+/* Alerts */
+.flash-messages{margin-bottom:1rem}
+.alert{padding:10px 14px;border-radius:7px;font-size:13px;margin-bottom:8px}
+.alert-success{background:#E1F5EE;color:#0F6E56;border:1px solid #9FE1CB}
+.alert-danger{background:#FCEBEB;color:#A32D2D;border:1px solid #F7C1C1}
+.alert-warning{background:#FAEEDA;color:#854F0B;border:1px solid #FAC775}
+
+/* Tables */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8f9fb;padding:10px 12px;text-align:left;font-weight:600;font-size:12px;color:#555;border-bottom:2px solid #e8ecf0;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #f0f2f5;color:#333;vertical-align:middle}
+tr:hover td{background:#fafbfc}
+.row-critico td{background:#fff5f5!important}
+
+/* Badges */
+.badge{display:inline-block;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:600}
+.badge-success{background:#E1F5EE;color:#0F6E56}
+.badge-danger{background:#FCEBEB;color:#A32D2D}
+.badge-warning{background:#FAEEDA;color:#854F0B}
+.badge-info{background:#E6F1FB;color:#185FA5}
+.badge-neutral{background:#f0f2f5;color:#555}
+
+/* Forms */
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:13px;font-weight:500;color:#444;margin-bottom:6px}
+.form-control{width:100%;padding:9px 12px;font-size:14px;border:1.5px solid #d0d7e0;border-radius:7px;background:#fff;color:#1a1a2e;transition:border-color .15s}
+.form-control:focus{outline:none;border-color:#1D3557}
+.upload-area{border:2px dashed #d0d7e0;border-radius:10px;padding:2.5rem;text-align:center;cursor:pointer;transition:all .2s}
+.upload-area:hover{border-color:#1D3557;background:#f9fbff}
+.upload-area input{display:none}
+
+/* Pedir value highlight */
+.pedir-val{font-weight:700;color:#0F6E56;font-size:15px}
+.pedir-zero{color:#bbb}
+.stock-low{color:#E24B4A;font-weight:600}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{width:100%;height:auto;position:relative}
+  .main{margin-left:0}
+  .metrics{grid-template-columns:1fr 1fr}
+}
+</style>
+{% block extra_styles %}{% endblock %}
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <h1>🔋 Baterías Caden</h1>
+    <span>Sistema de Pedidos</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('index') }}" class="nav-item {% if request.endpoint=='index' %}active{% endif %}">
+      <span class="nav-icon">🏠</span> Inicio
+    </a>
+    <a href="{{ url_for('cargar_ventas') }}" class="nav-item {% if request.endpoint=='cargar_ventas' %}active{% endif %}">
+      <span class="nav-icon">📥</span> Cargar ventas
+    </a>
+    <a href="{{ url_for('cargar_stock') }}" class="nav-item {% if request.endpoint=='cargar_stock' %}active{% endif %}">
+      <span class="nav-icon">📦</span> Cargar stock
+    </a>
+    <a href="{{ url_for('generar_pedido') }}" class="nav-item {% if request.endpoint=='generar_pedido' %}active{% endif %}">
+      <span class="nav-icon">🧮</span> Generar pedido
+    </a>
+    <a href="{{ url_for('historial') }}" class="nav-item {% if request.endpoint=='historial' %}active{% endif %}">
+      <span class="nav-icon">📋</span> Historial pedidos
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="{{ url_for('logout') }}">Cerrar sesión</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <h2>{% block page_title %}{% endblock %}</h2>
+    <div class="topbar-right">{{ session.user }} · {{ now }}</div>
+  </div>
+  <div class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-messages">
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ 'success' if cat == 'message' else cat }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+</body>
+</html>

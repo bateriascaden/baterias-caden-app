@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}Pedido {{ meses[mes] }} {{ anio }}{% endblock %}
+{% block page_title %}Pedido — {{ meses[mes] }} {{ anio }}{% endblock %}
+
+{% block extra_styles %}
+<style>
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.filtro-btn{padding:6px 14px;font-size:12px;border:1.5px solid #d0d7e0;border-radius:100px;cursor:pointer;background:#fff;color:#555;font-weight:500;transition:all .15s}
+.filtro-btn:hover{border-color:#1D3557;color:#1D3557}
+.filtro-btn.active{background:#1D3557;color:#fff;border-color:#1D3557}
+.search-input{padding:8px 14px;font-size:13px;border:1.5px solid #d0d7e0;border-radius:8px;width:260px;color:#333}
+.search-input:focus{outline:none;border-color:#1D3557}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Selector de mes -->
+<div class="card" style="padding:.75rem 1.25rem">
+  <form method="GET" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <label style="font-size:13px;font-weight:500;color:#444">Calcular pedido para:</label>
+    <select name="mes" class="form-control" style="width:160px">
+      {% for i in range(1,13) %}
+      <option value="{{ i }}" {% if i == mes %}selected{% endif %}>{{ meses[i] }}</option>
+      {% endfor %}
+    </select>
+    <select name="año" class="form-control" style="width:100px">
+      {% for y in [2025, 2026, 2027] %}
+      <option value="{{ y }}" {% if y == año %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-outline btn-sm">Recalcular</button>
+  </form>
+</div>
+
+<!-- Métricas -->
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">Total a pedir</div>
+    <div class="metric-value" style="color:#1D9E75">{{ total_apedir }}</div>
+    <div class="metric-sub">unidades (stock conocido)</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">SKUs con pedido</div>
+    <div class="metric-value">{{ resultados|selectattr('apedir','gt',0)|list|length }}</div>
+    <div class="metric-sub">de {{ resultados|length }} analizados</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Stock crítico</div>
+    <div class="metric-value" style="color:{% if criticos %}#E24B4A{% else %}#1D9E75{% endif %}">{{ criticos|length }}</div>
+    <div class="metric-sub">bajo mínimo de 7 días</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Coef. estacional</div>
+    <div class="metric-value">{{ "%.2f"|format(resultados[0].coef if resultados else 1.0) }}</div>
+    <div class="metric-sub">{{ meses[mes] }}</div>
+  </div>
+</div>
+
+{% if not tiene_stock %}
+<div class="alert alert-warning">⚠️ No hay stock cargado. El pedido se calcula sin descontar stock actual. <a href="{{ url_for('cargar_stock') }}" style="font-weight:600">Cargar stock →</a></div>
+{% endif %}
+
+{% if criticos %}
+<div class="card" style="border-left:4px solid #E24B4A;margin-bottom:1rem">
+  <div class="card-title" style="color:#A32D2D">⚠️ {{ criticos|length }} producto(s) con stock crítico</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    {% for r in criticos %}
+    <span class="badge badge-danger">{{ r.nombre }} — {{ r.stock_act }} u. (mín. {{ r.stock_seg }})</span>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem">
+    <div class="card-title" style="margin-bottom:0">Detalle del pedido</div>
+    <div style="display:flex;gap:8px">
+      <a href="{{ url_for('exportar_pedido', mes=mes, anio=anio) }}" class="btn btn-success btn-sm">⬇️ Exportar Excel</a>
+      <button onclick="guardarPedido()" class="btn btn-outline btn-sm">💾 Guardar</button>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:.75rem;flex-wrap:wrap">
+    <div class="filtros">
+      <button class="filtro-btn active" onclick="setFiltro('todos',this)">Todos</button>
+      <button class="filtro-btn" onclick="setFiltro('pedir',this)">Con pedido</button>
+      <button class="filtro-btn" onclick="setFiltro('critico',this)">Stock crítico</button>
+      <button class="filtro-btn" onclick="setFiltro('sube',this)">Tendencia sube</button>
+    </div>
+    <input class="search-input" type="text" placeholder="Buscar producto..." oninput="filtrar()" id="busqueda">
+  </div>
+
+  <div class="table-wrap">
+    <table id="tablaPedido">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th title="Promedio histórico del mes">Hist. mes</th>
+          <th title="Tendencia 2026 vs histórico">Tendencia</th>
+          <th title="Demanda proyectada">Dem. proy.</th>
+          <th>Stock actual</th>
+          <th title="Stock mínimo de seguridad (7 días)">Stock seg.</th>
+          <th>A PEDIR</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody id="tablaBody">
+        {% for r in resultados %}
+        <tr class="fila-pedido {% if r.es_critico %}row-critico{% endif %}"
+            data-apedir="{{ r.apedir }}"
+            data-critico="{{ 'si' if r.es_critico else 'no' }}"
+            data-tend="{{ r.factor_tend }}">
+          <td>{{ r.nombre }}</td>
+          <td>{{ r.hist_mes }}</td>
+          <td>
+            {% set pct = ((r.factor_tend - 1) * 100)|round|int %}
+            {% if pct > 10 %}<span class="badge badge-info">+{{ pct }}%</span>
+            {% elif pct < -10 %}<span class="badge badge-warning">{{ pct }}%</span>
+            {% else %}<span class="badge badge-neutral">~estable</span>{% endif %}
+          </td>
+          <td style="font-weight:600">{{ r.dem_proy }}</td>
+          <td>
+            {% if r.stock_act < 0 %}<span style="color:#bbb">Sin dato</span>
+            {% elif r.es_critico %}<span class="stock-low">{{ r.stock_act }}</span>
+            {% else %}{{ r.stock_act }}{% endif %}
+          </td>
+          <td>{{ r.stock_seg }}</td>
+          <td>
+            {% if r.apedir > 0 %}<span class="pedir-val">{{ r.apedir }}</span>
+            {% else %}<span class="pedir-zero">—</span>{% endif %}
+          </td>
+          <td>
+            {% if r.stock_act == 0 %}<span class="badge badge-danger">Sin stock</span>
+            {% elif r.es_critico %}<span class="badge badge-warning">Bajo mín.</span>
+            {% elif r.apedir == 0 %}<span class="badge badge-success">Stock OK</span>
+            {% else %}<span class="badge badge-neutral">Normal</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let filtroActivo = 'todos';
+
+function setFiltro(f, btn){
+  filtroActivo = f;
+  document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filtrar();
+}
+
+function filtrar(){
+  const busq = document.getElementById('busqueda').value.toLowerCase();
+  document.querySelectorAll('.fila-pedido').forEach(row => {
+    const nombre = row.cells[0].textContent.toLowerCase();
+    const apedir = parseInt(row.dataset.apedir);
+    const critico = row.dataset.critico === 'si';
+    const tend = parseFloat(row.dataset.tend);
+    let visible = nombre.includes(busq);
+    if(filtroActivo === 'pedir' && apedir === 0) visible = false;
+    if(filtroActivo === 'critico' && !critico) visible = false;
+    if(filtroActivo === 'sube' && tend < 1.10) visible = false;
+    row.style.display = visible ? '' : 'none';
+  });
+}
+
+function guardarPedido(){
+  const resultados = [];
+  document.querySelectorAll('.fila-pedido').forEach(row => {
+    resultados.push({nombre: row.cells[0].textContent, apedir: parseInt(row.dataset.apedir)});
+  });
+  fetch('/guardar-pedido', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({mes: {{ mes }}, anio: {{ anio }}, resultados})
+  }).then(r => r.json()).then(d => {
+    if(d.ok) alert('Pedido guardado en historial.');
+  });
+}
+</script>
+{% endblock %}
